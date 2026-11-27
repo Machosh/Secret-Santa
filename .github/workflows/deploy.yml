@@ -1,0 +1,44 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 사이트에 필요한 파일만 모으고, Secret으로 config.js를 만든다
+      - name: Build
+        env:
+          SCRIPT_URL: ${{ secrets.SCRIPT_URL }}
+        run: |
+          if [ -z "$SCRIPT_URL" ]; then
+            echo "::error::저장소 Secret 'SCRIPT_URL'이 없어요. Settings → Secrets and variables → Actions에서 추가하세요."
+            exit 1
+          fi
+          mkdir _site
+          cp -r index.html css js _site/
+          printf "window.SCRIPT_URL = '%s';\n" "$SCRIPT_URL" > _site/js/config.js
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

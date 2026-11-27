@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마니또 뽑기</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/config.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<main>
+
+  <section id="form">
+    <h1>🎁 마니또 뽑기</h1>
+    <p class="sub">추첨은 서버(Google Apps Script)에서 하고, 결과는 각자의 이메일로만 발송돼요. 주최자 화면에는 결과가 나오지 않아요.</p>
+
+    <label for="group">모임 이름 <small>(선택)</small></label>
+    <input id="group" placeholder="예: 2026 연말 마니또">
+
+    <label>참가자 <small>(3명 이상)</small></label>
+    <div id="people"></div>
+    <button type="button" class="ghost small" id="addPerson">+ 참가자 추가</button>
+
+    <label>서로 뽑히면 안 되는 사람 <small>(선택)</small></label>
+    <div id="excludes"></div>
+    <button type="button" class="ghost small" id="addExclude">+ 조건 추가</button>
+
+    <label for="memo">안내 메시지 <small>(선택 · 메일에 함께 들어가요)</small></label>
+    <textarea id="memo" rows="3" placeholder="예산 3만원 / 12월 24일 공개"></textarea>
+
+    <label for="password">주최자 비밀번호</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Apps Script에 설정한 비밀번호">
+
+    <div class="row"><button id="send">추첨하고 메일 보내기</button></div>
+    <div id="err" class="err"></div>
+  </section>
+
+  <section id="done" class="hidden">
+    <div class="card">
+      <h1>📮 발송 완료</h1>
+      <p class="sub" id="doneMsg"></p>
+      <p class="sub">결과는 각자의 메일함에서 확인할 수 있어요.</p>
+      <button class="ghost" id="again">새로 추첨하기</button>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
