@@ -115,7 +115,8 @@ $('send').onclick = async () => {
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || '알 수 없는 오류');
-    $('doneMsg').textContent = `${data.count}명에게 메일을 보냈어요.`;
+    $('doneMsg').textContent = `${data.count}명에게 메일을 보냈어요.\n\n` +
+      `⚠️ 주최자 Gmail 보낸편지함의 사본은 약 ${data.eraseAfterMin || 10}분 뒤 자동으로 영구 삭제돼요. 그 전에 보낸편지함을 열지 마세요.`;
     $('form').classList.add('hidden');
     $('done').classList.remove('hidden');
   } catch (e) {

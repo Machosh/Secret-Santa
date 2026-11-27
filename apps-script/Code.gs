@@ -54,20 +54,21 @@ function handle_(req) {
   // 동시에 두 번 눌러도 한 번씩 처리
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  let sent = 0;
+  const sentIds = [];
   try {
     const emailOf = {};
     people.forEach(p => (emailOf[p.name] = p.email));
     pairs.forEach(pair => {
-      sendAndErase_(emailOf[pair[0]], subject_(group), body_(pair[0], pair[1], group, memo));
-      sent++;
+      sentIds.push(send_(emailOf[pair[0]], subject_(group), body_(pair[0], pair[1], group, memo)));
     });
   } catch (err) {
-    throw new Error(sent + '명에게 보낸 뒤 실패했어요: ' + (err.message || err));
+    scheduleErase_(sentIds);
+    throw new Error(sentIds.length + '명에게 보낸 뒤 실패했어요: ' + (err.message || err));
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, count: sent };
+  scheduleErase_(sentIds);
+  return { ok: true, count: sentIds.length, eraseAfterMin: ERASE_DELAY_MIN };
 }
 
 // 참가자를 하나의 원(A→B→C→…→A)으로 배정. 자기 자신은 절대 안 뽑힘.
@@ -109,8 +110,8 @@ function esc_(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Gmail API로 보내고, 보낸편지함에 남은 사본을 휴지통을 거치지 않고 영구 삭제
-function sendAndErase_(to, subject, html) {
+// Gmail API로 보내고 메시지 id를 돌려준다
+function send_(to, subject, html) {
   const mime = [
     'To: ' + to,
     'Subject: =?UTF-8?B?' + Utilities.base64Encode(subject, Utilities.Charset.UTF_8) + '?=',
@@ -120,8 +121,54 @@ function sendAndErase_(to, subject, html) {
     '',
     Utilities.base64Encode(html, Utilities.Charset.UTF_8),
   ].join('\r\n');
-  const sent = Gmail.Users.Messages.send({ raw: Utilities.base64EncodeWebSafe(mime) }, 'me');
-  Gmail.Users.Messages.remove('me', sent.id);
+  return Gmail.Users.Messages.send({ raw: Utilities.base64EncodeWebSafe(mime) }, 'me').id;
+}
+
+// ---------- 보낸편지함 사본 삭제 ----------
+// 보낸 직후에 지우면 외부 메일(네이버, 회사 메일 등)로 나가기 전에 사라져서 배달이 안 된다.
+// 그래서 메시지 id만 저장해 두고, ERASE_DELAY_MIN분 뒤 트리거로 영구 삭제한다.
+const ERASE_DELAY_MIN = 10;
+const PENDING_KEY = 'PENDING_ERASE'; // [{ id, at }]
+
+function scheduleErase_(ids) {
+  if (!ids.length) return;
+  const props = PropertiesService.getScriptProperties();
+  const now = Date.now();
+  const pending = JSON.parse(props.getProperty(PENDING_KEY) || '[]')
+    .concat(ids.map(id => ({ id: id, at: now })));
+  props.setProperty(PENDING_KEY, JSON.stringify(pending));
+  ScriptApp.newTrigger('cleanup').timeBased().after(ERASE_DELAY_MIN * 60 * 1000).create();
+}
+
+// 트리거가 실행하는 함수. 편집기에서 직접 실행해도 된다.
+function cleanup() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const pending = JSON.parse(props.getProperty(PENDING_KEY) || '[]');
+    const due = Date.now() - ERASE_DELAY_MIN * 60 * 1000 + 30 * 1000; // 30초 여유
+    const later = pending.filter(p => p.at > due);
+    const left = later.slice();
+
+    pending.filter(p => p.at <= due).forEach(p => {
+      try {
+        Gmail.Users.Messages.remove('me', p.id);
+      } catch (err) {
+        // 이미 지워졌으면(없으면) 끝, 아직 있으면 다음에 다시 시도
+        try { Gmail.Users.Messages.get('me', p.id, { format: 'minimal' }); left.push(p); } catch (e) { /* 이미 없음 */ }
+      }
+    });
+    props.setProperty(PENDING_KEY, JSON.stringify(left));
+
+    // 실행이 끝난 cleanup 트리거 정리 후, 남은 게 있으면 다시 예약
+    ScriptApp.getProjectTriggers()
+      .filter(t => t.getHandlerFunction() === 'cleanup')
+      .forEach(t => ScriptApp.deleteTrigger(t));
+    if (left.length) ScriptApp.newTrigger('cleanup').timeBased().after(ERASE_DELAY_MIN * 60 * 1000).create();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // 설정 확인용: 편집기에서 이 함수를 한 번 실행하면 권한 승인 창이 뜸 (메일은 안 보냄)
