@@ -110,11 +110,25 @@ function esc_(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+const SENDER_NAME = '마니또'; // 받는 사람에게 보이는 보낸 사람 이름
+
+// 한글 등 비ASCII 헤더 값 인코딩 (RFC 2047)
+function encodeHeader_(s) {
+  return '=?UTF-8?B?' + Utilities.base64Encode(s, Utilities.Charset.UTF_8) + '?=';
+}
+
+let cachedSender_ = null;
+function senderEmail_() {
+  if (!cachedSender_) cachedSender_ = Gmail.Users.getProfile('me').emailAddress;
+  return cachedSender_;
+}
+
 // Gmail API로 보내고 메시지 id를 돌려준다
 function send_(to, subject, html) {
   const mime = [
+    'From: ' + encodeHeader_(SENDER_NAME) + ' <' + senderEmail_() + '>',
     'To: ' + to,
-    'Subject: =?UTF-8?B?' + Utilities.base64Encode(subject, Utilities.Charset.UTF_8) + '?=',
+    'Subject: ' + encodeHeader_(subject),
     'MIME-Version: 1.0',
     'Content-Type: text/html; charset=UTF-8',
     'Content-Transfer-Encoding: base64',
