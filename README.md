@@ -31,10 +31,10 @@
 2. 실행 사용자는 **나**, 액세스 권한은 **모든 사용자**로 한다.
 3. 배포하면 나오는 `https://script.google.com/macros/s/.../exec` 주소를 복사한다.
 
-### 4. 주소를 GitHub Secret에 넣기
-`js/config.js`는 저장소에 없다. 배포할 때 GitHub Actions가 Secret으로 만든다.
-1. 저장소 **Settings → Secrets and variables → Actions → New repository secret**을 누른다.
-2. Name은 `SCRIPT_URL`, Secret에는 복사한 `.../exec` 주소를 넣는다.
+### 4. 주소를 GitHub 저장소 변수에 넣기
+`js/config.js`는 저장소에 없다. 배포할 때 GitHub Actions가 저장소 변수로 만든다.
+1. 저장소 **Settings → Secrets and variables → Actions → Variables 탭 → New repository variable**을 누른다.
+2. Name은 `APPS_SCRIPT_URL`, Value에는 복사한 `.../exec` 주소를 넣는다.
 
 ### 5. GitHub Pages 켜기
 1. 저장소 **Settings → Pages → Source: GitHub Actions**를 선택한다.
@@ -54,7 +54,7 @@ echo "window.SCRIPT_URL = '주소';" > js/config.js
 ```
 index.html            화면
 css/style.css         스타일
-.github/workflows/deploy.yml  Pages 배포 + config.js 생성
+.github/workflows/deploy.yml  Pages 배포 + config.js 생성 (변수 APPS_SCRIPT_URL)
 js/app.js             입력 줄 추가/삭제, 입력 확인, 발송 요청
 apps-script/Code.gs   추첨 + 메일 발송 + 보낸편지함 삭제
 apps-script/appsscript.json  Gmail API 권한 설정

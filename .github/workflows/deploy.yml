@@ -23,13 +23,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 사이트에 필요한 파일만 모으고, Secret으로 config.js를 만든다
+      # 사이트에 필요한 파일만 모으고, 저장소 변수(Variable)로 config.js를 만든다
       - name: Build
         env:
-          SCRIPT_URL: ${{ secrets.SCRIPT_URL }}
+          SCRIPT_URL: ${{ vars.APPS_SCRIPT_URL }}
         run: |
+          # 붙여넣을 때 딸려 온 공백·줄바꿈 제거
+          SCRIPT_URL="$(printf '%s' "$SCRIPT_URL" | tr -d '[:space:]')"
+          echo "사용할 주소: $SCRIPT_URL"
           if [ -z "$SCRIPT_URL" ]; then
-            echo "::error::저장소 Secret 'SCRIPT_URL'이 없어요. Settings → Secrets and variables → Actions에서 추가하세요."
+            echo "::error::저장소 변수 'APPS_SCRIPT_URL'이 없어요. Settings → Secrets and variables → Actions → Variables 탭에서 추가하세요."
             exit 1
           fi
           mkdir _site

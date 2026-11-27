@@ -75,7 +75,7 @@ function readExcludes() {
 
 // ---------- 발송 ----------
 function validate(people, excludes) {
-  if (!SCRIPT_URL) return 'Apps Script 주소가 설정되지 않았어요. (GitHub Secret SCRIPT_URL 확인)';
+  if (!SCRIPT_URL) return 'Apps Script 주소가 설정되지 않았어요. (GitHub 저장소 변수 APPS_SCRIPT_URL 확인)';
   if (people.length < MIN_PEOPLE) return `참가자는 ${MIN_PEOPLE}명 이상이어야 해요.`;
   const missing = people.filter(p => !p.name || !p.email);
   if (missing.length) return '이름과 이메일을 모두 입력해 주세요.';
